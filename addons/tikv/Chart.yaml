@@ -8,6 +8,6 @@ maintainers:
   - name: Taylor
     url: https://github.com/taylor840326
 annotations:
-  addon.kubeblocks.io/kubeblocks-version: ">=1.0.0 <1.1.0"
+  addon.kubeblocks.io/kubeblocks-version: ">=1.0.0, <1.1.0"
   addon.kubeblocks.io/model: "KV"
   addon.kubeblocks.io/provider: "community"
