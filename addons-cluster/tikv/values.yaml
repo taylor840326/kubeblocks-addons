@@ -13,7 +13,7 @@ pd:
 tikv:
   replicas: 1
   cpu: 1
-  memory: 2
+  memory: 4
   storage: 10
   storageClassName: ""
 
