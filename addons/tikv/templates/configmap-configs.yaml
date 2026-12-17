@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tikv.pdConfigTplName" . }}
+  labels:
+    {{- include "tikv.labels" . | nindent 4 }}
+  annotations:
+    {{- include "tikv.annotations" . | nindent 4 }}
+data:
+  pd.toml: |-
+    [log]
+    level = "info"
+    format = "text"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "tikv.tikvConfigTplName" . }}
+  labels:
+    {{- include "tikv.labels" . | nindent 4 }}
+  annotations:
+    {{- include "tikv.annotations" . | nindent 4 }}
+data:
+  tikv.toml: |-
+    [log]
+    level = "info"
+    format = "text"

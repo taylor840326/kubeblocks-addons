@@ -1,0 +1,312 @@
+apiVersion: apps.kubeblocks.io/v1
+kind: ComponentDefinition
+metadata:
+  name: {{ include "tikv.pdCompDefName" . }}
+  labels:
+    {{- include "tikv.labels" . | nindent 4 }}
+  annotations:
+    {{- include "tikv.annotations" . | nindent 4 }}
+spec:
+  provider: kubeblocks
+  description: TikV PD (Placement Driver) metadata server
+  updateStrategy: BestEffortParallel
+  minReadySeconds: 30
+  hostNetwork:
+    containerPorts:
+      - container: pd
+        ports:
+          - client
+          - peer
+  vars:
+    - name: CLUSTER_NAMESPACE
+      valueFrom:
+        clusterVarRef:
+          namespace: Required
+    - name: PD_HOST
+      valueFrom:
+        serviceVarRef:
+          compDef: {{ include "tikv.pdCompDefName" . }}
+          host: Required
+    - name: PD_PORT
+      valueFrom:
+        serviceVarRef:
+          compDef: {{ include "tikv.pdCompDefName" . }}
+          port:
+            name: client
+    - name: PD_ADDRESS
+      value: $(PD_HOST).$(CLUSTER_NAMESPACE).svc{{ .Values.clusterDomain }}:$(PD_PORT)
+    - name: PD_LEADER_POD_NAME
+      valueFrom:
+        componentVarRef:
+          optional: true
+          podNamesForRole:
+            role: leader
+            option: Optional
+    - name: PD_POD_FQDN_LIST
+      valueFrom:
+        componentVarRef:
+          optional: false
+          podFQDNs: Required
+    - name: PD_HOST_NETWORK_PORT
+      valueFrom:
+        hostNetworkVarRef:
+          optional: true
+          container:
+            name: pd
+            port:
+              name: client
+              option: Required
+    - name: PD_CLIENT_PORT
+      value: "2379"
+      expression: {{ `{{if index . "PD_HOST_NETWORK_PORT"}}{{.PD_HOST_NETWORK_PORT}}{{else}}{{.PD_CLIENT_PORT}}{{end}}` | toYaml }}
+    - name: PD_PEER_HOST_NETWORK_PORT
+      valueFrom:
+        hostNetworkVarRef:
+          optional: true
+          container:
+            name: pd
+            port:
+              name: peer
+              option: Required
+    - name: PD_PEER_PORT
+      value: "2380"
+      expression: {{ `{{if index . "PD_PEER_HOST_NETWORK_PORT"}}{{.PD_PEER_HOST_NETWORK_PORT}}{{else}}{{.PD_PEER_PORT}}{{end}}` | toYaml }}
+  runtime:
+    containers:
+      - name: pd
+        imagePullPolicy: IfNotPresent
+        env:
+          - name: CURRENT_POD_NAME
+            valueFrom:
+              fieldRef:
+                apiVersion: v1
+                fieldPath: metadata.name
+          - name: NODE_IP
+            valueFrom:
+              fieldRef:
+                apiVersion: v1
+                fieldPath: status.hostIP
+          - name: POD_IP
+            valueFrom:
+              fieldRef:
+                apiVersion: v1
+                fieldPath: status.podIP
+          - name: SERVICE_PORT
+            value: "2379"
+        ports:
+          - containerPort: 2379
+            name: client
+          - containerPort: 2380
+            name: peer
+        volumeMounts:
+          - name: data
+            mountPath: /var/lib/pd
+          - name: config
+            mountPath: /etc/pd
+          - name: scripts
+            mountPath: /scripts
+          - name: component-tls
+            mountPath: /etc/pki/cluster-tls
+        command:
+          - /scripts/pd_start.sh
+  volumes:
+    - name: data
+      needSnapshot: true
+  scripts:
+    - name: tikv-scripts
+      template: {{ include "tikv.scriptsConfigMapName" . }}
+      namespace: {{ .Release.Namespace }}
+      volumeName: scripts
+      defaultMode: 365
+  configs:
+    - name: pd-configuration
+      template: {{ include "tikv.pdConfigTplName" . }}
+      namespace: {{ .Release.Namespace }}
+      volumeName: config
+  roles:
+    - name: leader
+      updatePriority: 2
+      participatesInQuorum: true
+    - name: follower
+      updatePriority: 1
+      participatesInQuorum: true
+  available:
+    withRole: leader
+  lifecycleActions:
+    roleProbe:
+      periodSeconds: 10
+      exec:
+        container: pd
+        command:
+          - /scripts/pd_roleprobe.sh
+    memberLeave:
+      exec:
+        container: pd
+        command:
+          - /scripts/pd_memberleave.sh
+    switchover:
+      exec:
+        container: pd
+        command:
+          - /scripts/pd_switchover.sh
+  exporter:
+    containerName: pd
+    scrapePort: "2379"
+  services:
+    - name: pd
+      spec:
+        ports:
+          - name: client
+            port: 2379
+            targetPort: client
+          - name: peer
+            port: 2380
+            targetPort: peer
+---
+apiVersion: apps.kubeblocks.io/v1
+kind: ComponentDefinition
+metadata:
+  name: {{ include "tikv.tikvCompDefName" . }}
+  labels:
+    {{- include "tikv.labels" . | nindent 4 }}
+  annotations:
+    {{- include "tikv.annotations" . | nindent 4 }}
+spec:
+  provider: kubeblocks
+  description: TiKV is a distributed transactional key-value database
+  updateStrategy: BestEffortParallel
+  minReadySeconds: 30
+  podManagementPolicy: Parallel
+  hostNetwork:
+    containerPorts:
+      - container: tikv
+        ports:
+          - peer
+          - status
+  vars:
+    - name: CLUSTER_NAMESPACE
+      valueFrom:
+        clusterVarRef:
+          namespace: Required
+    - name: DOMAIN
+      value: $(CLUSTER_NAMESPACE).svc{{ .Values.clusterDomain }}
+    - name: TIKV_COMPONENT_NAME
+      valueFrom:
+        componentVarRef:
+          optional: false
+          componentName: Required
+    - name: PD_HOST
+      valueFrom:
+        serviceVarRef:
+          compDef: {{ include "tikv.pdCompDefName" . }}
+          host: Required
+    - name: PD_PORT
+      valueFrom:
+        serviceVarRef:
+          compDef: {{ include "tikv.pdCompDefName" . }}
+          port:
+            name: client
+    - name: PD_ADDRESS
+      value: $(PD_HOST).$(CLUSTER_NAMESPACE).svc{{ .Values.clusterDomain }}:$(PD_PORT)
+    - name: TIKV_HOST_NETWORK_PORT
+      valueFrom:
+        hostNetworkVarRef:
+          optional: true
+          container:
+            name: tikv
+            port:
+              name: peer
+              option: Required
+    - name: TIKV_PEER_PORT
+      value: "20160"
+      expression: {{ `{{if index . "TIKV_HOST_NETWORK_PORT"}}{{.TIKV_HOST_NETWORK_PORT}}{{else}}{{.TIKV_PEER_PORT}}{{end}}` | toYaml }}
+    - name: TIKV_STATUS_HOST_NETWORK_PORT
+      valueFrom:
+        hostNetworkVarRef:
+          optional: true
+          container:
+            name: tikv
+            port:
+              name: status
+              option: Required
+    - name: TIKV_STATUS_PORT
+      value: "20180"
+      expression: {{ `{{if index . "TIKV_STATUS_HOST_NETWORK_PORT"}}{{.TIKV_STATUS_HOST_NETWORK_PORT}}{{else}}{{.TIKV_STATUS_PORT}}{{end}}` | toYaml }}
+  runtime:
+    containers:
+      - name: tikv
+        imagePullPolicy: IfNotPresent
+        env:
+          - name: CURRENT_POD_NAME
+            valueFrom:
+              fieldRef:
+                apiVersion: v1
+                fieldPath: metadata.name
+          - name: NODE_IP
+            valueFrom:
+              fieldRef:
+                apiVersion: v1
+                fieldPath: status.hostIP
+          - name: POD_IP
+            valueFrom:
+              fieldRef:
+                apiVersion: v1
+                fieldPath: status.podIP
+          - name: SERVICE_PORT
+            value: "20180"
+        ports:
+          - containerPort: 20160
+            name: peer
+          - containerPort: 20180
+            name: status
+        readinessProbe:
+          tcpSocket:
+            port: peer
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+        volumeMounts:
+          - name: data
+            mountPath: /var/lib/tikv
+          - name: config
+            mountPath: /etc/tikv
+          - name: scripts
+            mountPath: /scripts
+          - name: component-tls
+            mountPath: /etc/pki/cluster-tls
+        command:
+          - /scripts/tikv_start.sh
+  volumes:
+    - name: data
+      needSnapshot: true
+  configs:
+    - name: tikv-configuration
+      template: {{ include "tikv.tikvConfigTplName" . }}
+      namespace: {{ .Release.Namespace }}
+      volumeName: config
+  scripts:
+    - name: tikv-scripts
+      template: {{ include "tikv.scriptsConfigMapName" . }}
+      namespace: {{ .Release.Namespace }}
+      volumeName: scripts
+      defaultMode: 365
+  lifecycleActions:
+    memberLeave:
+      exec:
+        container: tikv
+        command:
+          - /scripts/tikv_member_leave.sh
+  exporter:
+    containerName: tikv
+    scrapePort: "20180"
+  services:
+    - name: tikv
+      spec:
+        ports:
+          - name: peer
+            port: 20160
+            targetPort: peer
+          - name: status
+            port: 20180
+            targetPort: status

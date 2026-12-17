@@ -1,0 +1,51 @@
+apiVersion: apps.kubeblocks.io/v1
+kind: ComponentVersion
+metadata:
+  name: tikv-pd
+  labels:
+    {{- include "tikv.labels" . | nindent 4 }}
+  annotations:
+    {{- include "tikv.annotations" . | nindent 4 }}
+spec:
+  releases:
+    {{- range .Values.versions }}
+    - name: {{ . | quote }}
+      serviceVersion: {{ . | quote }}
+      images:
+        pd: {{ $.Values.image.registry | default "docker.io" }}/{{ $.Values.image.pd.repository }}:v{{ . }}
+        roleProbe: {{ $.Values.image.registry | default "docker.io" }}/{{ $.Values.image.pd.repository }}:v{{ . }}
+        memberLeave: {{ $.Values.image.registry | default "docker.io" }}/{{ $.Values.image.pd.repository }}:v{{ . }}
+        switchover: {{ $.Values.image.registry | default "docker.io" }}/{{ $.Values.image.pd.repository }}:v{{ . }}
+    {{- end }}
+  compatibilityRules:
+    - compDefs:
+        - {{ include "tikv.pdCompDefRegexp" . }}
+      releases:
+        {{- range .Values.versions }}
+        - {{ . | quote }}
+        {{- end }}
+---
+apiVersion: apps.kubeblocks.io/v1
+kind: ComponentVersion
+metadata:
+  name: tikv-store
+  labels:
+    {{- include "tikv.labels" . | nindent 4 }}
+  annotations:
+    {{- include "tikv.annotations" . | nindent 4 }}
+spec:
+  releases:
+    {{- range .Values.versions }}
+    - name: {{ . | quote }}
+      serviceVersion: {{ . | quote }}
+      images:
+        tikv: {{ $.Values.image.registry | default "docker.io" }}/{{ $.Values.image.tikv.repository }}:v{{ . }}
+        memberLeave: {{ $.Values.image.registry | default "docker.io" }}/{{ $.Values.image.pd.repository }}:v{{ . }}
+    {{- end }}
+  compatibilityRules:
+    - compDefs:
+        - {{ include "tikv.tikvCompDefRegexp" . }}
+      releases:
+        {{- range .Values.versions }}
+        - {{ . | quote }}
+        {{- end }}
