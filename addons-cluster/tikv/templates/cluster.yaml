@@ -1,0 +1,28 @@
+apiVersion: apps.kubeblocks.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "tikv-cluster.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+  {{- if .Values.hostNetworkEnabled }}
+  annotations:
+    kubeblocks.io/host-network: "pd,tikv"
+  {{- end }}
+spec:
+  clusterDef: tikv
+  topology: cluster
+  terminationPolicy: {{ .Values.extra.terminationPolicy }}
+  componentSpecs:
+    - name: pd
+      serviceVersion: {{ .Values.version | quote }}
+      replicas: {{ .Values.pd.replicas }}
+      {{- include "tikv-cluster.componentResources" .Values.pd | nindent 6 }}
+      {{- include "tikv-cluster.volumeClaimTemplates" .Values.pd | nindent 6 }}
+    - name: tikv
+      serviceVersion: {{ .Values.version | quote }}
+      replicas: {{ .Values.tikv.replicas }}
+      {{- include "tikv-cluster.componentResources" .Values.tikv | nindent 6 }}
+      {{- include "tikv-cluster.volumeClaimTemplates" .Values.tikv | nindent 6 }}

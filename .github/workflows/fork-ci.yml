@@ -82,6 +82,12 @@ jobs:
           ALL_CHARTS: ${{ github.event_name == 'workflow_dispatch' && inputs.all_charts && '1' || '' }}
         run: bash hack/ci/validate-addons.sh
 
+      - name: Validate cluster charts
+        env:
+          BASE_REF: upstream/${{ github.event_name == 'pull_request' && github.base_ref || github.ref_name }}
+          ALL_CHARTS: ${{ github.event_name == 'workflow_dispatch' && inputs.all_charts && '1' || '' }}
+        run: bash hack/ci/validate-cluster-charts.sh
+
   shellcheck:
     runs-on: ubuntu-latest
     steps:

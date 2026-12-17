@@ -1,7 +1,7 @@
 annotations:
   category: Database
 apiVersion: v2
-name: yashan-cluster
+name: yashandb-cluster
 type: application
 
 description: YashanDB is an independent-developed next generation analytic database

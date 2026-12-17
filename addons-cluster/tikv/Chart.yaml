@@ -1,0 +1,9 @@
+apiVersion: v2
+name: tikv-cluster
+description: A TiKV (PD + TiKV) cluster Helm chart for KubeBlocks.
+type: application
+version: 1.0.0
+appVersion: "7.5.8"
+maintainers:
+  - name: Taylor
+    url: https://github.com/taylor840326

@@ -1,0 +1,45 @@
+{
+  "$schema": "http://json-schema.org/schema#",
+  "type": "object",
+  "properties": {
+    "version": {
+      "title": "Version",
+      "description": "TiKV/PD service version.",
+      "type": "string",
+      "enum": ["7.5.8", "8.5.8"],
+      "default": "7.5.8"
+    },
+    "pd": {
+      "type": "object",
+      "properties": {
+        "replicas": {"type": "integer", "minimum": 1, "maximum": 5},
+        "cpu": {"type": ["number", "string"], "minimum": 0.1},
+        "memory": {"type": "number", "minimum": 0.5},
+        "storage": {"type": "number", "minimum": 1},
+        "storageClassName": {"type": "string"}
+      }
+    },
+    "tikv": {
+      "type": "object",
+      "properties": {
+        "replicas": {"type": "integer", "minimum": 1, "maximum": 5},
+        "cpu": {"type": ["number", "string"], "minimum": 0.1},
+        "memory": {"type": "number", "minimum": 0.5},
+        "storage": {"type": "number", "minimum": 1},
+        "storageClassName": {"type": "string"}
+      }
+    },
+    "hostNetworkEnabled": {"type": "boolean", "default": false},
+    "fullnameOverride": {"type": "string", "default": ""},
+    "extra": {
+      "type": "object",
+      "properties": {
+        "terminationPolicy": {
+          "type": "string",
+          "enum": ["Delete", "WipeOut", "Retain"],
+          "default": "Delete"
+        }
+      }
+    }
+  }
+}
