@@ -1,0 +1,104 @@
+name: Fork Addons Release
+
+on:
+  push:
+    branches:
+      - release-0.9
+      - release-1.0
+    paths:
+      - 'addons/**'
+      - 'addons-cluster/**'
+      - 'hack/ci/**'
+      - '.github/workflows/fork-release.yml'
+  workflow_dispatch:
+    inputs:
+      all_charts:
+        description: 'Package and upload all addon charts in this branch'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fork-addons-release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  package-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.18.4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Python dependencies
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Resolve KubeBlocks channel
+        run: |
+          ref="${{ github.ref_name }}"
+          if [[ "$ref" == "release-0.9" ]]; then
+            echo "CHANNEL=0.9" >> "$GITHUB_ENV"
+          elif [[ "$ref" == "release-1.0" ]]; then
+            echo "CHANNEL=1.0" >> "$GITHUB_ENV"
+          else
+            echo "Unsupported ref: $ref" >&2
+            exit 1
+          fi
+
+      - name: Package charts
+        id: package
+        env:
+          BASE_REF: ${{ github.event_name == 'workflow_dispatch' && '' || github.event.before }}
+          ALL_CHARTS: ${{ github.event_name == 'workflow_dispatch' && inputs.all_charts && '1' || '' }}
+        run: |
+          bash hack/ci/package-addons.sh
+          if compgen -G "dist/*.tgz" >/dev/null; then
+            echo "has_charts=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_charts=false" >> "$GITHUB_OUTPUT"
+            echo "No chart packages produced; skipping release."
+          fi
+
+      - name: Publish chart release assets
+        if: steps.package.outputs.has_charts == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="charts-${CHANNEL}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" \
+              --title "KubeBlocks ${CHANNEL}.x addon charts" \
+              --notes "Automatically published Helm charts for KubeBlocks ${CHANNEL}.x addons from branch ${GITHUB_REF_NAME}." \
+              --latest=false
+          fi
+          gh release upload "$tag" dist/*.tgz "dist/manifest-${CHANNEL}.txt" --clobber
+          echo "Uploaded chart packages to release tag $tag"
+
+      - name: Trigger block-index sync
+        if: steps.package.outputs.has_charts == 'true'
+        env:
+          INDEX_REPO_TOKEN: ${{ secrets.INDEX_REPO_TOKEN }}
+        run: |
+          if [[ -z "${INDEX_REPO_TOKEN:-}" ]]; then
+            echo "INDEX_REPO_TOKEN is not configured; block-index will sync on its schedule."
+            exit 0
+          fi
+          curl -fsSL -X POST \
+            -H "Authorization: Bearer ${INDEX_REPO_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/taylor840326/block-index/dispatches" \
+            -d '{"event_type":"addons-updated"}'
