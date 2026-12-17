@@ -1,0 +1,31 @@
+apiVersion: apps.kubeblocks.io/v1beta1
+kind: ConfigConstraint
+metadata:
+  name: {{ include "tikv.pdConfigConstraintName" . }}
+  labels:
+    {{- include "tikv.labels" . | nindent 4 }}
+  annotations:
+    {{- include "tikv.annotations" . | nindent 4 }}
+spec:
+  fileFormatConfig:
+    format: toml
+  parametersSchema:
+    topLevelKey: PDParameter
+    cue: |-
+      {{- .Files.Get "config/pd-config-constraint.cue" | nindent 6 }}
+---
+apiVersion: apps.kubeblocks.io/v1beta1
+kind: ConfigConstraint
+metadata:
+  name: {{ include "tikv.tikvConfigConstraintName" . }}
+  labels:
+    {{- include "tikv.labels" . | nindent 4 }}
+  annotations:
+    {{- include "tikv.annotations" . | nindent 4 }}
+spec:
+  fileFormatConfig:
+    format: toml
+  parametersSchema:
+    topLevelKey: TIKVParameter
+    cue: |-
+      {{- .Files.Get "config/tikv-config-constraint.cue" | nindent 6 }}

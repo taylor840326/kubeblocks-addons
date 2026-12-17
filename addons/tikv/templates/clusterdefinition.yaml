@@ -1,0 +1,27 @@
+apiVersion: apps.kubeblocks.io/v1alpha1
+kind: ClusterDefinition
+metadata:
+  name: tikv
+  labels:
+    {{- include "tikv.labels" . | nindent 4 }}
+  annotations:
+    {{- include "tikv.annotations" . | nindent 4 }}
+spec:
+  topologies:
+    - name: cluster
+      default: true
+      components:
+        - name: pd
+          compDef: {{ include "tikv.pdCompDefRegexp" . }}
+        - name: tikv
+          compDef: {{ include "tikv.tikvCompDefRegexp" . }}
+      orders:
+        provision:
+          - pd
+          - tikv
+        terminate:
+          - tikv
+          - pd
+        update:
+          - pd
+          - tikv

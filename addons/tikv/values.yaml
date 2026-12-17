@@ -1,0 +1,16 @@
+# Default values for tikv.
+image:
+  registry: docker.io
+  pullPolicy: IfNotPresent
+  pd:
+    repository: pingcap/pd
+  tikv:
+    repository: pingcap/tikv
+
+# Supported service versions are declared in templates/componentversions.yaml.
+# Keep this list in sync with the releases advertised by component versions.
+versions:
+  - "7.5.8"
+  - "8.5.8"
+
+clusterDomain: ".cluster.local"
