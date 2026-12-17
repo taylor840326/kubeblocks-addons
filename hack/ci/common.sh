@@ -43,8 +43,10 @@ kb_select_charts() {
   if [[ -z "$changed" ]]; then
     return 0
   fi
+  # Documentation-only changes (e.g. auto-generated addon README updates)
+  # do not require chart lint/template validation.
   printf '%s\n' "$changed" \
-    | awk -F/ '$1 == "addons" && NF >= 3 { print $2 }' \
+    | awk -F/ '$1 == "addons" && NF >= 3 && $0 !~ /\.md$/ { print $2 }' \
     | sort -u
 }
 
