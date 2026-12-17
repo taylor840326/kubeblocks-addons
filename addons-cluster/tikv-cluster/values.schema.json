@@ -1,0 +1,143 @@
+{
+  "$schema": "http://json-schema.org/schema#",
+  "type": "object",
+  "properties": {
+    "version": {
+      "title": "Version",
+      "description": "TiKV/PD service version.",
+      "type": "string",
+      "enum": [
+        "7.5.8",
+        "8.5.8"
+      ],
+      "default": "7.5.8"
+    },
+    "pd": {
+      "type": "object",
+      "properties": {
+        "replicas": {
+          "title": "Replicas",
+          "description": "Number of replicas.",
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 5
+        },
+        "cpu": {
+          "title": "CPU",
+          "description": "CPU cores.",
+          "type": [
+            "number",
+            "string"
+          ],
+          "default": 0.5,
+          "minimum": 0.1
+        },
+        "memory": {
+          "title": "Memory(Gi)",
+          "description": "Memory, unit is Gi. TiKV 8.5.x needs >=4Gi.",
+          "type": [
+            "number",
+            "string"
+          ],
+          "default": 1,
+          "minimum": 0.5
+        },
+        "storage": {
+          "title": "Storage(Gi)",
+          "description": "Storage size, unit is Gi.",
+          "type": [
+            "number",
+            "string"
+          ],
+          "default": 10,
+          "minimum": 1
+        },
+        "storageClassName": {
+          "title": "Storage Class Name",
+          "description": "Storage class name of the data volume.",
+          "type": "string",
+          "default": ""
+        }
+      }
+    },
+    "tikv": {
+      "type": "object",
+      "properties": {
+        "replicas": {
+          "title": "Replicas",
+          "description": "Number of replicas.",
+          "type": "integer",
+          "default": 1,
+          "minimum": 1,
+          "maximum": 5
+        },
+        "cpu": {
+          "title": "CPU",
+          "description": "CPU cores.",
+          "type": [
+            "number",
+            "string"
+          ],
+          "default": 1,
+          "minimum": 0.1
+        },
+        "memory": {
+          "title": "Memory(Gi)",
+          "description": "Memory, unit is Gi. TiKV 8.5.x needs >=4Gi.",
+          "type": [
+            "number",
+            "string"
+          ],
+          "default": 4,
+          "minimum": 0.5
+        },
+        "storage": {
+          "title": "Storage(Gi)",
+          "description": "Storage size, unit is Gi.",
+          "type": [
+            "number",
+            "string"
+          ],
+          "default": 10,
+          "minimum": 1
+        },
+        "storageClassName": {
+          "title": "Storage Class Name",
+          "description": "Storage class name of the data volume.",
+          "type": "string",
+          "default": ""
+        }
+      }
+    },
+    "hostNetworkEnabled": {
+      "type": "boolean",
+      "default": false,
+      "title": "Host Network Enabled",
+      "description": "Expose PD/TiKV on node network using dynamic host ports."
+    },
+    "fullnameOverride": {
+      "type": "string",
+      "default": "",
+      "title": "Fullname Override",
+      "description": "Override the Cluster name."
+    },
+    "extra": {
+      "type": "object",
+      "properties": {
+        "terminationPolicy": {
+          "type": "string",
+          "enum": [
+            "Delete",
+            "WipeOut",
+            "Retain"
+          ],
+          "default": "Delete",
+          "title": "Termination Policy",
+          "description": "Cluster termination policy."
+        }
+      },
+      "title": "Extra"
+    }
+  }
+}

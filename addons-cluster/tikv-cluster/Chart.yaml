@@ -1,0 +1,6 @@
+apiVersion: v2
+name: tikv-cluster
+description: A TiKV + PD Cluster Helm chart for KubeBlocks 0.9.x.
+type: application
+version: 0.9.0
+appVersion: "7.5.8"

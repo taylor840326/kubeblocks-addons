@@ -59,6 +59,7 @@ jobs:
           ALL_CHARTS: '1'
         run: |
           bash hack/ci/package-addons.sh
+          bash hack/ci/package-cluster-charts.sh
           if compgen -G "dist/*.tgz" >/dev/null; then
             echo "has_charts=true" >> "$GITHUB_OUTPUT"
           else
@@ -78,7 +79,11 @@ jobs:
               --notes "Automatically published Helm charts for KubeBlocks ${CHANNEL}.x addons from branch ${GITHUB_REF_NAME}." \
               --latest=false
           fi
-          gh release upload "$tag" dist/*.tgz "dist/manifest-${CHANNEL}.txt" --clobber
+          assets=(dist/*.tgz "dist/manifest-${CHANNEL}.txt")
+          if compgen -G "dist/cluster-charts/*.tgz" >/dev/null; then
+            assets+=(dist/cluster-charts/*.tgz dist/cluster-charts/index.yaml)
+          fi
+          gh release upload "$tag" "${assets[@]}" --clobber
           echo "Uploaded chart packages to release tag $tag"
 
       - name: Trigger block-index sync
