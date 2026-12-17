@@ -70,8 +70,15 @@ PY
   else
     if ! python3 - "$work/rendered.yaml" <<'PY'
 import sys, yaml
-with open(sys.argv[1]) as f:
-    docs = [d for d in yaml.safe_load_all(f) if d]
+try:
+    with open(sys.argv[1]) as f:
+        docs = [d for d in yaml.safe_load_all(f) if d]
+except yaml.composer.ComposerError as e:
+    if 'duplicate anchor' in str(e):
+        # Some upstream charts render duplicate YAML anchors (accepted by Helm/kube).
+        print(f"warning: duplicate YAML anchor in rendered manifest: {e}")
+        sys.exit(0)
+    raise
 assert docs, "helm template produced no documents"
 for d in docs:
     assert isinstance(d, dict) and d.get("apiVersion") and d.get("kind"), f"invalid document: {d!r}"

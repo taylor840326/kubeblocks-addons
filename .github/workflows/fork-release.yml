@@ -11,12 +11,6 @@ on:
       - 'hack/ci/**'
       - '.github/workflows/fork-release.yml'
   workflow_dispatch:
-    inputs:
-      all_charts:
-        description: 'Package and upload all addon charts in this branch'
-        required: false
-        default: true
-        type: boolean
 
 permissions:
   contents: write
@@ -62,19 +56,8 @@ jobs:
       - name: Package charts
         id: package
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          EVENT_BEFORE: ${{ github.event.before }}
-          INPUT_ALL_CHARTS: ${{ inputs.all_charts }}
-          BASE_REF: ${{ github.event_name == 'workflow_dispatch' && '' || github.event.before }}
+          ALL_CHARTS: '1'
         run: |
-          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
-            if [[ "$INPUT_ALL_CHARTS" == "true" ]]; then
-              export ALL_CHARTS=1
-            fi
-          elif [[ -z "$EVENT_BEFORE" || "$EVENT_BEFORE" =~ ^0+$ ]]; then
-            # Newly created branch: publish every chart once so the index has assets.
-            export ALL_CHARTS=1
-          fi
           bash hack/ci/package-addons.sh
           if compgen -G "dist/*.tgz" >/dev/null; then
             echo "has_charts=true" >> "$GITHUB_OUTPUT"
